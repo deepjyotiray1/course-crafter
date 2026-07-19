@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-zinc-800; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-[#101211] text-zinc-100 antialiased; font-family: "Google Sans", "Google Sans Text", "Product Sans", Arial, sans-serif; }
+  button, input { font: inherit; }
+}
+
+::selection { background: #39d98a; color: #08120d; }
+
+.grid-fade {
+  background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+.orb { filter: blur(90px); }
