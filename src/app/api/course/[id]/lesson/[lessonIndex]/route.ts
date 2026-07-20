@@ -51,7 +51,12 @@ export async function POST(_: Request, { params }: Context) {
     const { error: saveError } = await supabase.from("lesson_materials").upsert({ course_id: id, user_id: user.id, lesson_index: index, material: result.data }, { onConflict: "course_id,lesson_index" });
     if (saveError) throw new Error("Lesson save failed");
     return NextResponse.json(result.data);
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to generate this lesson." }, { status: 502 }); }
+  } catch (error) {
+    console.error("Lesson generation failed", error);
+    const status = error && typeof error === "object" && "status" in error ? error.status : undefined;
+    const message = status === 429 ? "Lesson generation is busy right now. Please try again in a few minutes." : "We couldn't prepare this lesson just now. Please try again.";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }
 
 export async function GET(_: Request, { params }: Context) {

@@ -28,5 +28,10 @@ export async function POST(request: Request, { params }: Context) {
     const quiz = quizSchema.safeParse(JSON.parse(completion.choices[0]?.message.content || "{}"));
     if (!quiz.success) return NextResponse.json({ error: "The generated quiz was invalid. Please try again." }, { status: 502 });
     return NextResponse.json(quiz.data);
-  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to generate quiz." }, { status: 502 }); }
+  } catch (error) {
+    console.error("Quiz generation failed", error);
+    const status = error && typeof error === "object" && "status" in error ? error.status : undefined;
+    const message = status === 429 ? "Quiz generation is busy right now. Please try again in a few minutes." : "We couldn't prepare this quiz just now. Please try again.";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }
