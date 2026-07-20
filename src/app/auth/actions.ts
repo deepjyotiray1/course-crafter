@@ -33,3 +33,20 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/");
 }
+
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") || "");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password` });
+  if (error) redirect(errorPath("/forgot-password", error.message));
+  redirect("/forgot-password?message=If an account exists for that email, we sent a reset link.");
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get("password") || "");
+  if (password.length < 6) redirect(errorPath("/reset-password", "Use a password with at least 6 characters."));
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) redirect(errorPath("/reset-password", error.message));
+  redirect("/dashboard?message=Your password has been updated.");
+}

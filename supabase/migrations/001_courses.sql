@@ -3,13 +3,16 @@ create table if not exists public.courses (
   user_id uuid not null references auth.users(id) on delete cascade,
   request jsonb not null,
   course jsonb not null,
+  is_favorite boolean not null default false;
+  archived_at timestamptz,
   created_at timestamptz not null default now()
+
 );
 
 alter table public.courses enable row level security;
-
 create policy "Users can view their own courses" on public.courses for select using (auth.uid() = user_id);
 create policy "Users can create their own courses" on public.courses for insert with check (auth.uid() = user_id);
+create policy "Users can update their own courses" on public.courses for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create table if not exists public.lesson_progress (
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -18,10 +21,12 @@ create table if not exists public.lesson_progress (
   completed_at timestamptz not null default now(),
   primary key (course_id, lesson_index)
 );
+
 alter table public.lesson_progress enable row level security;
-create policy "Users can view their own lesson progress" on public.lesson_progress for select using (auth.uid() = user_id);
-create policy "Users can create their own lesson progress" on public.lesson_progress for insert with check (auth.uid() = user_id);
-create policy "Users can remove their own lesson progress" on public.lesson_progress for delete using (auth.uid() = user_id);
+create policy "Users can view their lesson progress" on public.lesson_progress for select using (auth.uid() = user_id);
+create policy "Users can create their lesson progress" on public.lesson_progress for insert with check (auth.uid() = user_id);
+create policy "Users can update their lesson progress" on public.lesson_progress for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "Users can remove their lesson progress" on public.lesson_progress for delete using (auth.uid() = user_id);
 
 create table if not exists public.lesson_quiz_results (
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -32,10 +37,36 @@ create table if not exists public.lesson_quiz_results (
   submitted_at timestamptz not null default now(),
   primary key (course_id, lesson_index)
 );
+
 alter table public.lesson_quiz_results enable row level security;
 create policy "Users can view their own quiz results" on public.lesson_quiz_results for select using (auth.uid() = user_id);
 create policy "Users can save their own quiz results" on public.lesson_quiz_results for insert with check (auth.uid() = user_id);
 create policy "Users can update their own quiz results" on public.lesson_quiz_results for update using (auth.uid() = user_id);
 
-alter table public.courses add column if not exists archived_at timestamptz;
-create policy "Users can update their own courses" on public.courses for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create table if not exists public.lesson_materials (
+  course_id uuid not null references public.courses(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_index integer not null check (lesson_index >= 0),
+  material jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (course_id, lesson_index)
+);
+
+alter table public.lesson_materials enable row level security;
+create policy "Users can view their own lesson materials" on public.lesson_materials for select using (auth.uid() = user_id);
+create policy "Users can save their own lesson materials" on public.lesson_materials for insert with check (auth.uid() = user_id);
+create policy "Users can update their own lesson materials" on public.lesson_materials for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create table if not exists public.lesson_quizzes (
+  course_id uuid not null references public.courses(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_index integer not null check (lesson_index >= 0),
+  quiz jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (course_id, lesson_index)
+);
+
+alter table public.lesson_quizzes enable row level security;
+create policy "Users can view their own lesson quizzes" on public.lesson_quizzes for select using (auth.uid() = user_id);
+create policy "Users can save their own lesson quizzes" on public.lesson_quizzes for insert with check (auth.uid() = user_id);
+create policy "Users can update their own lesson quizzes" on public.lesson_quizzes for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
