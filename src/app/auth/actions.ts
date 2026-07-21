@@ -5,6 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 
 function errorPath(path: string, message: string) { return `${path}?error=${encodeURIComponent(message)}`; }
 
+function siteUrl() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "http://localhost:3000";
+}
+
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");
@@ -22,7 +28,7 @@ export async function signUp(formData: FormData) {
   const { error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName }, emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback` },
+    options: { data: { full_name: fullName }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
   if (error) redirect(errorPath("/signup", error.message));
   redirect("/login?message=Check your email to confirm your account.");
@@ -37,7 +43,7 @@ export async function signOut() {
 export async function requestPasswordReset(formData: FormData) {
   const email = String(formData.get("email") || "");
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
   if (error) redirect(errorPath("/forgot-password", error.message));
   redirect("/forgot-password?message=If an account exists for that email, we sent a reset link.");
 }

@@ -10,7 +10,10 @@ export async function GET(request: NextRequest) {
     const destination = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
     const response = NextResponse.redirect(new URL(destination, request.url));
     const supabase = createServerClient(url, key, { cookies: { getAll: () => request.cookies.getAll(), setAll: (cookies: { name: string; value: string; options: Record<string, unknown> }[]) => cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options)) } });
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("Your confirmation link is invalid or has expired. Please sign in or request a new link.")}`, request.url));
+    }
     return response;
   }
   return NextResponse.redirect(new URL("/login?error=We+could+not+confirm+your+email.", request.url));
