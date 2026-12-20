@@ -1,6 +1,8 @@
 # Course Crafter
 
-Course Crafter creates a personalized engineering learning path from a learner's goals and preferences. It finds lesson resources, generates quizzes from lesson material, and tracks lesson and course progress.
+Course Crafter is a learning planner for engineering topics. Learners choose a branch, subject, topic, available study hours, current level, and preferred learning formats. The app uses AI to generate an ordered course outline. When a learner starts a lesson, it finds an online article and creates a study guide from that article. Theory lessons can include a quiz based on the source material. Learners can save courses, lesson completion, and quiz results to review their progress.
+
+Course Crafter does not automatically change a course based on a learner's pace or quiz results. Generated course outlines, study guides, and quizzes depend on third-party AI and content services and should be checked against their linked sources.
 
 ## Stack
 
@@ -8,7 +10,7 @@ Course Crafter creates a personalized engineering learning path from a learner's
 - Supabase for authentication and persisted course data
 - Exa for lesson-resource search
 - Firecrawl for extracting lesson content
-- Groq for quiz generation
+- Groq for generating course outlines, study guides, and quizzes
 
 ## Run locally
 
@@ -48,10 +50,12 @@ Course Crafter creates a personalized engineering learning path from a learner's
 | `SUPABASE_SERVICE_ROLE_KEY` | Needed only for the self-service account-deletion endpoint. Keep this server-only. |
 | `NEXT_PUBLIC_SITE_URL` | Public application URL; use `http://localhost:3000` locally. |
 | `EXA_API_KEY` | Searches for lesson articles. |
-| `FIRECRAWL_API_KEY` | Extracts lesson article content used as quiz evidence. |
-| `GROQ_API_KEY` | Generates quizzes. |
-| `GROQ_MODEL` | Optional general Groq model override. |
-| `GROQ_QUIZ_MODEL` | Optional Groq model override specifically for quizzes. |
+| `FIRECRAWL_API_KEY` | Extracts article content used to prepare lesson guides and quizzes. |
+| `GROQ_API_KEY` | Generates course outlines, lesson study guides, and quizzes. |
+| `GROQ_MODEL` | Optional default Groq model override. |
+| `GROQ_COURSE_MODEL` | Optional Groq model override for course outlines. |
+| `GROQ_LESSON_MODEL` | Optional Groq model override for lesson study guides. |
+| `GROQ_QUIZ_MODEL` | Optional Groq model override for quizzes. |
 
 Never commit `.env.local` or service-role keys.
 
@@ -86,5 +90,6 @@ The application’s row-level security keeps this account’s courses and progre
 
 ## Notes
 
-- A lesson is marked complete only after all three quiz answers have been selected; answer correctness does not block completion.
+- Theory lessons require answering every generated quiz question before completion; a correct score is not required. Other lesson types can be marked complete without a quiz.
+- Quiz results and lesson completion are saved per learner. The profile's activity, streak, and XP are calculated from completed lessons.
 - Sign-up, email confirmation, password reset, and account deletion rely on the Supabase authentication configuration for the same public URL.

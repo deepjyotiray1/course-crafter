@@ -3,7 +3,7 @@ create table if not exists public.courses (
   user_id uuid not null references auth.users(id) on delete cascade,
   request jsonb not null,
   course jsonb not null,
-  is_favorite boolean not null default false;
+  is_favorite boolean not null default false,
   archived_at timestamptz,
   created_at timestamptz not null default now()
 
