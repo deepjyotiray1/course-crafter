@@ -8,7 +8,16 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const courseGenerationResponseSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("accepted"), course: generatedCourseSchema }),
+  z.object({
+    status: z.literal("accepted"),
+    course: generatedCourseSchema.extend({
+      lessons: z.array(
+        generatedCourseSchema.shape.lessons.element.extend({
+          durationMinutes: z.number().int().min(10),
+        }),
+      ).min(3).max(24),
+    }),
+  }),
   z.object({ status: z.literal("rejected"), message: z.string().min(10).max(300) }),
 ]);
 
@@ -50,7 +59,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "We couldn't create your course just now. Please try again." }, { status: 502 });
     }
     if (response.data.status === "rejected") return NextResponse.json({ error: `Please enter a course topic related to ${input.subject}.` }, { status: 422 });
-    const course = response.data.course;
+    const overlongLessons = response.data.course.lessons.filter((lesson) => lesson.durationMinutes > 180).length;
+    const courseResult = generatedCourseSchema.safeParse({
+      ...response.data.course,
+      lessons: response.data.course.lessons.map((lesson) => ({
+        ...lesson,
+        durationMinutes: Math.min(lesson.durationMinutes, 180),
+      })),
+    });
+    if (!courseResult.success) {
+      console.error("Invalid normalized course generation response", courseResult.error.flatten());
+      return NextResponse.json({ error: "We couldn't create your course just now. Please try again." }, { status: 502 });
+    }
+    if (overlongLessons > 0) {
+      console.warn("Capped generated lesson durations at 180 minutes", { lessonCount: overlongLessons });
+    }
+    const course = courseResult.data;
     const allowedFormats = new Set(input.formats);
     if (course.lessons.some((lesson) => !allowedFormats.has(lesson.type))) return NextResponse.json({ error: "We couldn't create your course just now. Please try again." }, { status: 502 });
 
@@ -58,7 +82,15 @@ export async function POST(request: Request) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Sign in to save and start your generated course." }, { status: 401 });
     const { data, error } = await supabase.from("courses").insert({ user_id: user.id, request: input, course }).select("id").single();
-    if (error) throw new Error("Course save failed");
+    if (error) {
+      console.error("Course save failed", {
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+        message: error.message,
+      });
+      return NextResponse.json({ error: "We couldn't save your course. Please try again." }, { status: 500 });
+    }
     return NextResponse.json({ ...course, id: data.id });
   } catch (error) {
     console.error("Course generation failed", error);

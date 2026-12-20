@@ -13,6 +13,7 @@ alter table public.courses enable row level security;
 create policy "Users can view their own courses" on public.courses for select using (auth.uid() = user_id);
 create policy "Users can create their own courses" on public.courses for insert with check (auth.uid() = user_id);
 create policy "Users can update their own courses" on public.courses for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on table public.courses to authenticated;
 
 create table if not exists public.lesson_progress (
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -27,6 +28,7 @@ create policy "Users can view their lesson progress" on public.lesson_progress f
 create policy "Users can create their lesson progress" on public.lesson_progress for insert with check (auth.uid() = user_id);
 create policy "Users can update their lesson progress" on public.lesson_progress for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Users can remove their lesson progress" on public.lesson_progress for delete using (auth.uid() = user_id);
+grant select, insert, update, delete on table public.lesson_progress to authenticated;
 
 create table if not exists public.lesson_quiz_results (
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -42,6 +44,7 @@ alter table public.lesson_quiz_results enable row level security;
 create policy "Users can view their own quiz results" on public.lesson_quiz_results for select using (auth.uid() = user_id);
 create policy "Users can save their own quiz results" on public.lesson_quiz_results for insert with check (auth.uid() = user_id);
 create policy "Users can update their own quiz results" on public.lesson_quiz_results for update using (auth.uid() = user_id);
+grant select, insert, update on table public.lesson_quiz_results to authenticated;
 
 create table if not exists public.lesson_materials (
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -56,6 +59,7 @@ alter table public.lesson_materials enable row level security;
 create policy "Users can view their own lesson materials" on public.lesson_materials for select using (auth.uid() = user_id);
 create policy "Users can save their own lesson materials" on public.lesson_materials for insert with check (auth.uid() = user_id);
 create policy "Users can update their own lesson materials" on public.lesson_materials for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on table public.lesson_materials to authenticated;
 
 create table if not exists public.lesson_quizzes (
   course_id uuid not null references public.courses(id) on delete cascade,
@@ -70,3 +74,4 @@ alter table public.lesson_quizzes enable row level security;
 create policy "Users can view their own lesson quizzes" on public.lesson_quizzes for select using (auth.uid() = user_id);
 create policy "Users can save their own lesson quizzes" on public.lesson_quizzes for insert with check (auth.uid() = user_id);
 create policy "Users can update their own lesson quizzes" on public.lesson_quizzes for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on table public.lesson_quizzes to authenticated;
